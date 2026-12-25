@@ -1,0 +1,193 @@
+@baseUrl = http://localhost:5000
+@adminToken = YOUR_ADMIN_TOKEN_HERE
+@userToken = YOUR_USER_TOKEN_HERE
+
+### =========================================
+### 0. Health Check
+### =========================================
+GET {{baseUrl}}/health
+
+### =========================================
+### 1. Public Register (Always creates ROLE_USER)
+### =========================================
+POST {{baseUrl}}/api/users/register
+Content-Type: application/json
+
+{
+  "username": "alice",
+  "email": "alice@test.com",
+  "password": "password123",
+  "CompanyId": 2
+}
+
+### =========================================
+### 2. Login as ADMIN (copy token into @adminToken)
+### =========================================
+POST {{baseUrl}}/api/users/login
+Content-Type: application/json
+
+{
+  "email": "admin@test.com",
+  "password": "REPLACE_WITH_SEED_ADMIN_PASSWORD"
+}
+
+### =========================================
+### 3. Login as USER (copy token into @userToken)
+### =========================================
+POST {{baseUrl}}/api/users/login
+Content-Type: application/json
+
+{
+  "email": "user@test.com",
+  "password": "REPLACE_WITH_SEED_USER_PASSWORD"
+}
+
+### =========================================
+### 4. Create User (ADMIN only)
+### =========================================
+POST {{baseUrl}}/api/users
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+
+{
+  "username": "manager",
+  "email": "manager@test.com",
+  "password": "password123",
+  "role": "ROLE_USER",
+  "CompanyId": 2
+}
+
+### =========================================
+### 5. Create User as ROLE_USER (Expected: 403)
+### =========================================
+POST {{baseUrl}}/api/users
+Content-Type: application/json
+Authorization: Bearer {{userToken}}
+
+{
+  "username": "forbidden",
+  "email": "forbidden@test.com",
+  "password": "password123",
+  "role": "ROLE_USER"
+}
+
+### =========================================
+### 6. List Users & Filter by Username
+### =========================================
+GET {{baseUrl}}/api/users
+Authorization: Bearer {{adminToken}}
+
+###
+GET {{baseUrl}}/api/users?username=admin
+Authorization: Bearer {{adminToken}}
+
+### =========================================
+### 7. Replace Entire User (ADMIN only)
+### =========================================
+PUT {{baseUrl}}/api/users/2
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+
+{
+  "username": "userUpdated",
+  "email": "userupdated@test.com",
+  "password": "newpassword123",
+  "role": "ROLE_USER",
+  "CompanyId": 2
+}
+
+### =========================================
+### 8. Get User Profile (Email Regex Validation)
+### =========================================
+GET {{baseUrl}}/user/profile?email=user@test.com
+Authorization: Bearer {{userToken}}
+
+### Invalid email (Expected: 400)
+GET {{baseUrl}}/user/profile?email=not-an-email
+Authorization: Bearer {{userToken}}
+
+### =========================================
+### 9. Create Client as ROLE_USER (Expected: 403)
+### =========================================
+POST {{baseUrl}}/api/clients
+Content-Type: application/json
+Authorization: Bearer {{userToken}}
+
+{
+  "name": "Client Fail",
+  "email": "clientfail@test.com",
+  "phone": "9876543210",
+  "CompanyId": 1,
+  "UserId": 1
+}
+
+### =========================================
+### 10. Create Client (ADMIN only; CompanyId 1=Amazon is free)
+### =========================================
+POST {{baseUrl}}/api/clients
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+
+{
+  "name": "Client Two",
+  "email": "client2@test.com",
+  "phone": "9123456789",
+  "CompanyId": 1,
+  "UserId": 1
+}
+
+### =========================================
+### 11. List Clients & Search Queries (3.2)
+### =========================================
+GET {{baseUrl}}/api/clients
+Authorization: Bearer {{adminToken}}
+
+### Clients associated with User ID 2 (via ClientUsers or UserId)
+GET {{baseUrl}}/api/clients/user/2
+Authorization: Bearer {{adminToken}}
+
+### Search Clients by Company name
+GET {{baseUrl}}/api/clients/search?companyName=flip
+Authorization: Bearer {{adminToken}}
+
+### =========================================
+### 12. Update Client (Partial PATCH & Full PUT — ADMIN only)
+### =========================================
+PATCH {{baseUrl}}/api/clients/1
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+
+{
+  "phone": "9999999999"
+}
+
+###
+PUT {{baseUrl}}/api/clients/1
+Content-Type: application/json
+Authorization: Bearer {{adminToken}}
+
+{
+  "name": "Client One Updated",
+  "email": "client1updated@test.com",
+  "phone": "8888888888",
+  "CompanyId": 3,
+  "UserId": 1
+}
+
+### =========================================
+### 13. Companies (with relatedCompany & users inverse relation)
+### =========================================
+GET {{baseUrl}}/api/companies
+Authorization: Bearer {{adminToken}}
+
+### =========================================
+### 14. Companies by Employee Range (3.1)
+### =========================================
+GET {{baseUrl}}/api/companies/range?min=500&max=2000
+Authorization: Bearer {{adminToken}}
+
+### =========================================
+### 15. Max Revenue by Industry (3.3)
+### =========================================
+GET {{baseUrl}}/api/companies/max-revenue
+Authorization: Bearer {{adminToken}}
